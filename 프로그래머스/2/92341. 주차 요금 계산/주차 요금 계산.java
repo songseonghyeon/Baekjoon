@@ -1,62 +1,56 @@
 import java.util.*;
-import java.io.*;
-import java.lang.*;
 
 class Solution {
     public int[] solution(int[] fees, String[] records) {
-        //fees
-        // 기본 시간, 기본 요금, 단위 시간, 단위 요금
-        int st_time = fees[0];
-        int st_fee = fees[1];
-        int per_min = fees[2];
-        int per_fee = fees[3];
-        int last_time = 23*60 + 59;
+        int freeTime = fees[0];
+        int firstFee = fees[1];
+        int perTime = fees[2];
+        int perFee = fees[3];
         
         HashMap<String, Integer> map = new HashMap<>();
-        Set<String> set = new TreeSet<>();
+        HashMap<Integer, Integer> result = new HashMap<>();
+        PriorityQueue<Integer> pq = new PriorityQueue<>();
+        Set<String> set = new HashSet<>();
         for(String data:records) {
             String[] arr = data.split(" ");
-            set.add(arr[1]);
-        }
-        int num = 0;
-        for(String data:set) {
-            map.put(data,num++);
-        }
-        
-        Integer[] time_arr = new Integer[set.size()];
-        int[] result = new int[set.size()];
-        
-        for(String data:records) {
-            String[] arr = data.split(" ");
-            String[] timeStr = arr[0].split(":");
-            int time = Integer.parseInt(timeStr[0]) * 60 + Integer.parseInt(timeStr[1]);
-            num = map.get(arr[1]);
+            String[] recordTime = arr[0].split(":");
+            int time = Integer.parseInt(recordTime[0]) * 60 + Integer.parseInt(recordTime[1]);
             if(arr[2].equals("IN")) {
-                time_arr[num] = time;
+                map.put(arr[1], time);
             } else {
-                result[num] += time-time_arr[num];
-                time_arr[num] = -1;
+                int getTime = time - map.get(arr[1]);
+                set.add(arr[1]);
+                int num = Integer.parseInt(arr[1]);
+                result.put(num, result.getOrDefault(num, 0) + getTime);
+                map.remove(arr[1]);
             }
         }
         
-        for(int i=0; i<result.length; i++) {
-            if(time_arr[i] == -1) {
-                if(st_time < result[i]) {
-                    double math = Math.ceil((result[i] - st_time)/(double)per_min);
-                    result[i] = st_fee + ((int)math) * per_fee;
-                } else {
-                    result[i] = st_fee;
-                }
+        for(String data:map.keySet()) {
+            int noOutTime = 23*60 + 59;
+            set.add(data);
+            int num = Integer.parseInt(data);
+            result.put(num, result.getOrDefault(num, 0) + (noOutTime - map.get(data)));
+        }
+        
+        for(String data:set) {
+            pq.add(Integer.parseInt(data));
+        }
+        
+        int[] answer = new int[pq.size()];
+        for(int i=0; i<answer.length; i++) {
+            int payTime = result.get(pq.poll());
+            if(payTime <= freeTime) {
+                answer[i] = firstFee;
             } else {
-                result[i] += last_time-time_arr[i];
-                if(st_time < result[i]) {
-                    double math = Math.ceil((result[i] - st_time)/(double)per_min);
-                    result[i] = st_fee + ((int)math) * per_fee;
+                if((payTime-freeTime)%perTime == 0) {       
+                    answer[i] = firstFee + ((payTime-freeTime)/perTime) * perFee;
                 } else {
-                    result[i] = st_fee;
+                    answer[i] = firstFee + ((payTime-freeTime)/perTime + 1) * perFee;
                 }
             }
         }
-        return result;
+        
+        return answer;
     }
 }
